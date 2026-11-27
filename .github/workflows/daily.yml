@@ -2,8 +2,24 @@ name: daily-festival
 
 on:
   schedule:
-    - cron: "30 4 * * *"   # ۰۴:۳۰ UTC = ۰۸:۰۰ صبح تهران
-  workflow_dispatch:        # برای اجرای دستی و تست
+    # ۲۱:۳۷ UTC = ۰۱:۰۷ بامداد به وقت تهران (UTC+03:30 در تمام طول سال)
+    # انتخاب دقیقهٔ غیردَقیقِ ۳۷ باعث می‌شود در صف شلوغ دقایق :00 و :30 گیت‌هاب معطل نشود
+    - cron: "37 21 * * *"
+  workflow_dispatch:
+    inputs:
+      test_date:
+        description: "تاریخ تست میلادی (مثلاً 2026-11-27؛ خالی = امروز)"
+        required: false
+        default: ""
+      dry_run:
+        description: "فقط پیش‌نمایش در لاگ (بدون ارسال به کانال)"
+        type: boolean
+        required: false
+        default: false
+
+concurrency:
+  group: daily-festival
+  cancel-in-progress: false
 
 jobs:
   send:
@@ -13,9 +29,11 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - run: pip install jdatetime requests
+      - run: pip install --quiet jdatetime requests
       - run: python bot.py
         env:
           BOT_TOKEN: ${{ secrets.BOT_TOKEN }}
           CHANNEL_ID: ${{ secrets.CHANNEL_ID }}
-          CHANNEL_HANDLE: ${{ secrets.CHANNEL_HANDLE }}   # اختیاری
+          CHANNEL_HANDLE: ${{ secrets.CHANNEL_HANDLE }}
+          TEST_DATE: ${{ inputs.test_date }}
+          DRY_RUN: ${{ inputs.dry_run }}
